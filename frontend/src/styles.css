@@ -78,6 +78,7 @@ input:focus { border-color: #a3813e; box-shadow: 0 0 0 3px rgba(208, 169, 79, .1
 .push-settings { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px; border: 1px solid #e5e3db; border-radius: 4px; background: #f9f8f4; }
 .push-settings strong { color: #23312b; font-size: 12px; }
 .push-settings p { margin: 4px 0 0; color: #7b857e; font-size: 11px; }
+.push-settings .push-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .push-settings .secondary-button { flex: 0 0 auto; padding: 8px 11px; font-size: 11px; }
 .notification-popover > .status-message { margin: 10px 0 0; }
 .notification-list-heading { display: flex; align-items: center; justify-content: space-between; margin: 19px 0 10px; color: #53635b; font-size: 12px; }

@@ -31,4 +31,5 @@ export const notificationsApi = {
     apiRequest('/api/notifications/subscriptions', { method: 'POST', token, body: subscription }),
   removeSubscription: (token, endpoint) =>
     apiRequest('/api/notifications/subscriptions', { method: 'DELETE', token, body: { endpoint } }),
+  sendTest: (token) => apiRequest('/api/notifications/test', { method: 'POST', token }),
 };

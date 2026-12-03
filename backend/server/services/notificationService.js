@@ -38,6 +38,52 @@ function getPushPublicKey() {
   return process.env.VAPID_PUBLIC_KEY || '';
 }
 
+async function sendTestPush(userId) {
+  const database = getNotificationAdminClient();
+  if (!database) throw new Error('Supabase service-role access is unavailable.');
+
+  webpush.setVapidDetails(
+    process.env.VAPID_SUBJECT,
+    process.env.VAPID_PUBLIC_KEY,
+    process.env.VAPID_PRIVATE_KEY
+  );
+
+  const { data: subscriptions, error } = await database
+    .from('push_subscriptions')
+    .select('endpoint, p256dh, auth')
+    .eq('user_id', userId);
+  if (error) throw error;
+
+  let sentCount = 0;
+  for (const subscription of subscriptions) {
+    try {
+      await webpush.sendNotification({
+        endpoint: subscription.endpoint,
+        keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+      }, JSON.stringify({
+        title: 'LifeOS test notification',
+        body: 'Push notifications are working on this device.',
+        tag: `lifeos-test-${Date.now()}`,
+        url: '../?section=overview',
+      }));
+      sentCount += 1;
+    } catch (sendError) {
+      if (sendError.statusCode === 404 || sendError.statusCode === 410) {
+        const { error: deleteError } = await database
+          .from('push_subscriptions')
+          .delete()
+          .eq('user_id', userId)
+          .eq('endpoint', subscription.endpoint);
+        if (deleteError) throw deleteError;
+        continue;
+      }
+      throw sendError;
+    }
+  }
+
+  return sentCount;
+}
+
 function getLocalDateParts(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
@@ -240,5 +286,6 @@ module.exports = {
   getNotificationAdminClient,
   getPushPublicKey,
   getPushSetupError,
+  sendTestPush,
   startNotificationScheduler,
 };

@@ -16,7 +16,9 @@ function NotificationCenter({ tasks, events, userId, accessToken, onOpen }) {
   });
   const [pushEnabled, setPushEnabled] = useState(false);
   const [isUpdatingPush, setIsUpdatingPush] = useState(false);
+  const [isSendingTest, setIsSendingTest] = useState(false);
   const [pushError, setPushError] = useState('');
+  const [pushStatus, setPushStatus] = useState('');
   const notifications = useMemo(() => getNotificationItems(tasks, events), [tasks, events]);
   const visibleNotifications = notifications.filter((item) => !dismissedIds.includes(item.id));
 
@@ -53,6 +55,7 @@ function NotificationCenter({ tasks, events, userId, accessToken, onOpen }) {
 
   async function togglePush() {
     setPushError('');
+    setPushStatus('');
     setIsUpdatingPush(true);
 
     try {
@@ -98,6 +101,21 @@ function NotificationCenter({ tasks, events, userId, accessToken, onOpen }) {
     }
   }
 
+  async function sendTestNotification() {
+    setPushError('');
+    setPushStatus('');
+    setIsSendingTest(true);
+
+    try {
+      const { sentCount } = await notificationsApi.sendTest(accessToken);
+      setPushStatus(`Test notification sent to ${sentCount} device${sentCount === 1 ? '' : 's'}.`);
+    } catch (error) {
+      setPushError(error.message || 'Could not send a test notification.');
+    } finally {
+      setIsSendingTest(false);
+    }
+  }
+
   return (
     <div className="notification-center">
       <button
@@ -128,11 +146,24 @@ function NotificationCenter({ tasks, events, userId, accessToken, onOpen }) {
               <strong>Browser push alerts</strong>
               <p>{pushEnabled ? 'Enabled on this device' : 'Get reminders even when LifeOS is closed'}</p>
             </div>
-            <button className="secondary-button" type="button" disabled={isUpdatingPush} onClick={togglePush}>
-              {isUpdatingPush ? 'Updating...' : pushEnabled ? 'Turn off' : 'Enable'}
-            </button>
+            <div className="push-actions">
+              {pushEnabled && (
+                <button
+                  className="secondary-button"
+                  type="button"
+                  disabled={isSendingTest || isUpdatingPush}
+                  onClick={sendTestNotification}
+                >
+                  {isSendingTest ? 'Sending...' : 'Send test'}
+                </button>
+              )}
+              <button className="secondary-button" type="button" disabled={isUpdatingPush || isSendingTest} onClick={togglePush}>
+                {isUpdatingPush ? 'Updating...' : pushEnabled ? 'Turn off' : 'Enable'}
+              </button>
+            </div>
           </div>
           {pushError && <p className="status-message error">{pushError}</p>}
+          {pushStatus && <p className="status-message success">{pushStatus}</p>}
 
           <div className="notification-list-heading">
             <strong>Coming up</strong>

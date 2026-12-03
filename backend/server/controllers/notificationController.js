@@ -2,6 +2,7 @@ const {
   getNotificationAdminClient,
   getPushPublicKey,
   getPushSetupError,
+  sendTestPush,
 } = require('../services/notificationService');
 
 const PUSH_SERVICE_HOSTS = new Set([
@@ -22,6 +23,22 @@ function getVapidPublicKey(req, res) {
   const setupError = getPushSetupError();
   if (setupError) return res.status(503).json({ error: setupError });
   return res.json({ publicKey: getPushPublicKey() });
+}
+
+async function sendTestNotification(req, res) {
+  const setupError = getPushSetupError();
+  if (setupError) return res.status(503).json({ error: setupError });
+
+  try {
+    const sentCount = await sendTestPush(req.user.id);
+    if (!sentCount) {
+      return res.status(404).json({ error: 'No active push subscriptions found for this account.' });
+    }
+    return res.json({ status: 'sent', sentCount });
+  } catch (error) {
+    console.error('Could not send a test notification:', error);
+    return res.status(500).json({ error: 'Could not send the test notification.' });
+  }
 }
 
 async function saveSubscription(req, res) {
@@ -94,4 +111,5 @@ module.exports = {
   getVapidPublicKey,
   removeSubscription,
   saveSubscription,
+  sendTestNotification,
 };
