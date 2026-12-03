@@ -1,5 +1,5 @@
 # Dependencies
-#node_modules/
+node_modules/
 
 # Build output
 dist/
@@ -7,9 +7,9 @@ frontend/dist/
 graphify-out 
 
 # Environment variables
-#.env
-#.env.*
-#!.env.example
+.env
+.env.*
+!.env.example
 
 # Vite
 #.vite/

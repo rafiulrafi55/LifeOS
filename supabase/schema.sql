@@ -126,6 +126,23 @@ create table if not exists public.events (
   check (end_at is null or end_at >= start_at)
 );
 
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  endpoint text not null unique,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default timezone('utc', now())
+);
+
+create table if not exists public.notification_deliveries (
+  notification_id text not null,
+  subscription_id uuid not null references public.push_subscriptions(id) on delete cascade,
+  claimed_at timestamptz not null default timezone('utc', now()),
+  sent_at timestamptz,
+  primary key (notification_id, subscription_id)
+);
+
 create index if not exists dashboards_user_id_idx on public.dashboards(user_id);
 create unique index if not exists profiles_username_unique_idx on public.profiles(username);
 create index if not exists goals_user_id_idx on public.goals(user_id);
@@ -136,6 +153,7 @@ create index if not exists finances_user_id_idx on public.finances(user_id);
 create index if not exists finances_transaction_date_idx on public.finances(user_id, transaction_date);
 create index if not exists events_user_id_idx on public.events(user_id);
 create index if not exists events_start_at_idx on public.events(user_id, start_at);
+create index if not exists push_subscriptions_user_id_idx on public.push_subscriptions(user_id);
 
  drop trigger if exists set_profiles_updated_at on public.profiles;
 create trigger set_profiles_updated_at
@@ -224,6 +242,9 @@ alter table public.tasks enable row level security;
 alter table public.notes enable row level security;
 alter table public.finances enable row level security;
 alter table public.events enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.notification_deliveries enable row level security;
+grant all on public.push_subscriptions, public.notification_deliveries to service_role;
 
 drop policy if exists profiles_select_own on public.profiles;
 create policy profiles_select_own on public.profiles

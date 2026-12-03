@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,9 +34,20 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Verify backend URL
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          if [[ -z "$VITE_API_URL" || "$VITE_API_URL" != https://* ]]; then
+            echo "::error::Set the VITE_API_URL Actions variable to your public HTTPS backend tunnel URL."
+            exit 1
+          fi
+
       - name: Build
         working-directory: frontend
         run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

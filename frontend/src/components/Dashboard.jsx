@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { LogOut, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Sidebar from './Sidebar';
+import NotificationCenter from './NotificationCenter';
 import OverviewSection from './dashboard/OverviewSection';
 import TasksSection from './dashboard/TasksSection';
 import GoalsSection from './dashboard/GoalsSection';
@@ -14,7 +15,12 @@ function Dashboard({ session }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [activeSection, setActiveSection] = useState('overview');
+  const [activeSection, setActiveSection] = useState(() => {
+    const section = new URLSearchParams(window.location.search).get('section');
+    return ['overview', 'tasks', 'goals', 'notes', 'finance', 'events', 'profile'].includes(section)
+      ? section
+      : 'overview';
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -94,7 +100,18 @@ function Dashboard({ session }) {
     <main className="workspace">
       <header className="workspace-header">
         <div className="brand-mark"><Sparkles size={18} /> LifeOS</div>
-        <button className="signout-button" onClick={signOut}>Sign out</button>
+        <div className="workspace-header-actions">
+          {data && (
+            <NotificationCenter
+              tasks={data.tasks}
+              events={data.events}
+              userId={session.user.id}
+              accessToken={session.access_token}
+              onOpen={setActiveSection}
+            />
+          )}
+          <button className="signout-button" onClick={signOut}><LogOut size={15} /> Sign out</button>
+        </div>
       </header>
 
       {loading && <section className="workspace-content"><p className="eyebrow">Loading your dashboard...</p></section>}

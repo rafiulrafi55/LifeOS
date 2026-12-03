@@ -102,16 +102,51 @@ LifeOS/
    ```env
    VITE_SUPABASE_URL=your_supabase_project_url
    VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+   VITE_API_URL=http://localhost:3000
    ```
 
 ### Backend Setup
 
-1. Create a `.env` file in the `backend/server` directory:
+1. Keep the Supabase URL and anon key in `backend/server/.env`. Put the service-role key and
+   VAPID settings in the Git-ignored `backend/server/.env.local` file:
    ```env
    SUPABASE_URL=your_supabase_project_url
+   SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```
+   ```env
    SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+   VAPID_PUBLIC_KEY=your_vapid_public_key
+   VAPID_PRIVATE_KEY=your_vapid_private_key
+   VAPID_SUBJECT=mailto:admin@example.com
+   CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://rafiulrafi55.github.io
    PORT=3000
    ```
+
+   Generate a VAPID key pair with `cd backend && npx web-push generate-vapid-keys`. Keep the
+   private key secret and use a `mailto:` or HTTPS URL for `VAPID_SUBJECT`.
+
+2. Keep the backend process running to deliver scheduled reminders. Users can enable browser
+   push from the bell menu after signing in. Tasks notify at 9:00 AM in the user's profile
+   timezone on their due date; events notify about 15 minutes before they start. Re-run the
+   updated `supabase/schema.sql` in existing projects to create the push subscription tables.
+
+### GitHub Pages with a local backend
+
+GitHub Pages serves only the frontend. To use the backend running on your computer, expose
+`http://localhost:3000` through an HTTPS tunnel (for example, a Cloudflare Quick Tunnel):
+
+1. Start the backend with `node server/server.js` from the `backend` directory.
+2. In another terminal, run `cloudflared tunnel --url http://localhost:3000` and copy its
+   `https://...trycloudflare.com` URL.
+3. In GitHub, open **Settings → Secrets and variables → Actions → Variables**, create
+   `VITE_API_URL`, and set it to that HTTPS URL (no trailing slash).
+4. In **Settings → Pages**, set the build and deployment source to **GitHub Actions**.
+5. Run the **Deploy LifeOS Frontend** workflow from **Actions**, or push to `main`.
+
+The tunnel URL must remain the same as the URL used for the frontend build. A Quick Tunnel URL
+can change when restarted; if it changes, update the Actions variable and rerun the workflow.
+Keep the computer, backend, and tunnel running for reminders to be sent. If any stops, the
+public site cannot reach the backend and scheduled reminders pause.
 
 ### Database Setup
 
