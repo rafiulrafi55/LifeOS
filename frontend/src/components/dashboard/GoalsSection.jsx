@@ -49,7 +49,7 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
   }
 
   async function saveGoal(event) {
-    event.prfeventDefault();
+    event.preventDefault();
     const title = form.title.trim();
     if (!title) {
       setError('Please provide a goal title');
