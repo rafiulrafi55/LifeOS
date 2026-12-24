@@ -17,7 +17,7 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
   const [error, setError] = useState('');
 
   function openCreate() {
-    setEditingFinance(null);
+    setEditingGoal(null);
     setForm(emptyForm);
     setError('');
     setIsFormOpen(true);
@@ -47,7 +47,7 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
   async function saveGoal(event) {
     event.prfeventDefault();
     const progress = Number(form.progress);
-    
+
 
     setBusy(true);
     setError('');
@@ -69,6 +69,8 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
       setBusy(false);
       return;
     }
+
+    
 
 
 
