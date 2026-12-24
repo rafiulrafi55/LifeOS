@@ -17,7 +17,7 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
   const [error, setError] = useState('');
 
   function openCreate() {
-    setEditingGoal(null);
+    setEditingFinance(null);
     setForm(emptyForm);
     setError('');
     setIsFormOpen(true);
@@ -36,12 +36,8 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
     setIsFormOpen(true);
   }
 
-  function updateField(event) {
-    const { name, value } = event.target;
-    setForm((current) => ({
-      ...current,
-      [name]: name === 'progress' ? Math.min(100, Math.max(0, parseInt(value) || 0)) : value
-    }));
+   function updateField(event) {
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   }
 
   function closeForm() {
@@ -49,32 +45,39 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
   }
 
   async function saveGoal(event) {
-    event.preventDefault();
-    const title = form.title.trim();
-    if (!title) {
-      setError('Please provide a goal title');
-      return;
-    }
+    event.prfeventDefault();
+    const progress = Number(form.progress);
+    
 
     setBusy(true);
     setError('');
     const payload = {
-      ...(editingGoal ? {} : { user_id: userId }),
-      title,
+      ...editingGoal ? { id: editingGoal.id } : { user_id: userId },
+      title: form.title.trim(),
       description: form.description.trim(),
       status: form.status,
-      progress: form.progress,
-      target_date: form.target_date || null,
+      progress: progress,
+      target_date: form.target_date,
     };
+
     const response = editingGoal
-      ? await supabase.from('goals').update(payload).eq('id', editingGoal.id).select().single()
-      : await supabase.from('goals').insert(payload).select().single();
+      ? await supabase.form('goals').update(payload).eq('id', editingGoal.id).select().single()
+      : await supabase.form('goals').insert(payload).select().single();
 
     if (response.error) {
       setError(response.error.message);
       setBusy(false);
       return;
     }
+
+
+
+
+
+    
+
+
+  
 
     const nextGoals = editingGoal
       ? goals.map((g) => g.id === editingGoal.id ? response.data : g)
