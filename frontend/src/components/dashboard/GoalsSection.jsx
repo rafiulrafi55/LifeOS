@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 
 const statuses = ['active', 'completed', 'paused', 'cancelled'];
 const emptyForm = { title: '', description: '', status: 'active', progress: 0, target_date: '' };
+const saveTimeoutMs = 30000;
 
 function label(value) {
   return value.charAt(0).toUpperCase() + value.slice(1);
@@ -68,10 +69,18 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
       target_date: form.target_date || null,
     };
 
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, saveTimeoutMs);
+
     try {
-      const response = editingGoal
-        ? await supabase.from('goals').update(payload).eq('id', editingGoal.id).select().single()
-        : await supabase.from('goals').insert(payload).select().single();
+      const request = editingGoal
+        ? supabase.from('goals').update(payload).eq('id', editingGoal.id).select().single()
+        : supabase.from('goals').insert(payload).select().single();
+      const response = await request.abortSignal(controller.signal);
 
       if (response.error) {
         setError(response.error.message);
@@ -84,8 +93,11 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
       onGoalsChange(nextGoals.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
       setIsFormOpen(false);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Failed to save goal.');
+      setError(timedOut
+        ? 'Saving the goal timed out. Check your connection and try again.'
+        : saveError instanceof Error ? saveError.message : 'Failed to save goal.');
     } finally {
+      clearTimeout(timeoutId);
       setBusy(false);
     }
   }
