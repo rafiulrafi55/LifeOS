@@ -60,7 +60,7 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
     setBusy(true);
     setError('');
     const payload = {
-      ...editingGoal ? {} : { user_id: userId },
+      ...(editingGoal ? {} : { user_id: userId }),
       title: form.title.trim(),
       description: form.description.trim(),
       status: form.status,
@@ -68,33 +68,26 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
       target_date: form.target_date || null,
     };
 
-    const response = editingGoal
-      ? await supabase.form('goals').update(payload).eq('id', editingGoal.id).select().single()
-      : await supabase.form('goals').insert(payload).select().single();
+    try {
+      const response = editingGoal
+        ? await supabase.from('goals').update(payload).eq('id', editingGoal.id).select().single()
+        : await supabase.from('goals').insert(payload).select().single();
 
-    if (response.error) {
-      setError(response.error.message);
+      if (response.error) {
+        setError(response.error.message);
+        return;
+      }
+
+      const nextGoals = editingGoal
+        ? goals.map((g) => g.id === editingGoal.id ? response.data : g)
+        : [response.data, ...goals];
+      onGoalsChange(nextGoals.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
+      setIsFormOpen(false);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Failed to save goal.');
+    } finally {
       setBusy(false);
-      return;
     }
-
-    
-
-
-
-
-
-    
-
-
-  
-
-    const nextGoals = editingGoal
-      ? goals.map((g) => g.id === editingGoal.id ? response.data : g)
-      : [response.data, ...goals];
-    onGoalsChange(nextGoals.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
-    setBusy(false);
-    setIsFormOpen(false);
   }
 
   async function removeGoal(goal) {
