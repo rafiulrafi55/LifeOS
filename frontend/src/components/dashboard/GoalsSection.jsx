@@ -36,8 +36,12 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
     setIsFormOpen(true);
   }
 
-   function updateField(event) {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+    function updateField(event) {
+    const { name, value } = event.target;
+    setForm((current) => ({
+      ...current,
+      [name]: name === 'progress' ? Math.min(100, Math.max(0, parseInt(value) || 0)) : value
+    }));
   }
 
   function closeForm() {
@@ -46,18 +50,22 @@ function GoalsSection({ goals, userId, onGoalsChange }) {
 
   async function saveGoal(event) {
     event.prfeventDefault();
-    const progress = Number(form.progress);
+    const title = form.title.trim();
+    if (!title) {
+      setError('Please provide a goal title');
+      return;
+    }
 
 
     setBusy(true);
     setError('');
     const payload = {
-      ...editingGoal ? { id: editingGoal.id } : { user_id: userId },
+      ...editingGoal ? {} : { user_id: userId },
       title: form.title.trim(),
       description: form.description.trim(),
       status: form.status,
-      progress: progress,
-      target_date: form.target_date,
+      progress: form.progress,
+      target_date: form.target_date || null,
     };
 
     const response = editingGoal
